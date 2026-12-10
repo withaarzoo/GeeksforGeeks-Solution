@@ -1,470 +1,307 @@
-# Shortest Cycle
+# Shortest Cycle - GeeksforGeeks Solution
 
 ## Table of Contents
-
-* [Problem Summary](#problem-summary)
-* [Constraints](#constraints)
-* [Intuition](#intuition)
-* [Approach](#approach)
-* [Data Structures Used](#data-structures-used)
-* [Operations & Behavior Summary](#operations--behavior-summary)
-* [Complexity](#complexity)
-* [Multi-language Solutions](#multi-language-solutions)
-
-  * [C++](#c)
-  * [Java](#java)
-  * [JavaScript](#javascript)
-  * [Python3](#python3)
-* [Step-by-step Detailed Explanation (C++, Java, JavaScript, Python3)](#step-by-step-detailed-explanation-c-java-javascript-python3)
-* [Examples](#examples)
-* [How to use / Run locally](#how-to-use--run-locally)
-* [Notes & Optimizations](#notes--optimizations)
-* [Author](#author)
-
----
+- [Problem Summary](#problem-summary)
+- [Constraints](#constraints)
+- [Intuition](#intuition)
+- [Approach](#approach)
+- [Data Structures Used](#data-structures-used)
+- [Operations & Behavior Summary](#operations--behavior-summary)
+- [Complexity](#complexity)
+- [Multi-language Solutions](#multi-language-solutions)
+  - [C++](#c)
+  - [Java](#java)
+  - [JavaScript](#javascript)
+  - [Python3](#python3)
+- [Step-by-step Detailed Explanation (C++, Java, JavaScript, Python3)](#step-by-step-detailed-explanation-c-java-javascript-python3)
+- [Examples](#examples)
+- [How to Use / Run Locally](#how-to-use--run-locally)
+- [Notes & Optimizations](#notes--optimizations)
+- [Author](#author)
 
 ## Problem Summary
 
-You are given an **undirected connected** graph with `V` vertices numbered `0` to `V-1` and `E` edges (given as pairs `[u, v]`). Find the length (number of edges) of the **shortest cycle** in the graph. If the graph does not contain any cycle, return `-1`.
+You are given an undirected graph with V vertices numbered from 0 to V-1. The graph is given as a 2D adjacency list called adj, where adj[i] contains all the vertices connected to vertex i.
 
-A cycle is a path that starts and ends at the same vertex without repeating any edge or vertex (except the start/end vertex). The shortest cycle is the cycle with minimum number of edges.
+Your task is to find the length of the shortest cycle in the graph. A cycle is a path that starts and ends at the same vertex without repeating any edge or vertex (except the start and end vertex). The length of a cycle is the number of edges in it.
 
----
+If the graph has no cycle at all, return -1.
+
+This is a classic shortest cycle in undirected graph problem that appears often in competitive programming and DSA interviews. The expected solution uses BFS from every node to detect the smallest cycle efficiently.
 
 ## Constraints
 
-* `1 ≤ V ≤ 10^3`
-* `0 ≤ E ≤ 10^3`
-* `0 ≤ edges[i][0], edges[i][1] < V`
-
-> Note: Problem states the graph is connected, but the solution works for disconnected graphs too.
-
----
+- 1 ≤ adj.size() ≤ 10³
+- 0 ≤ adj[i][j] < adj.size()
+- The graph does not contain self-loops or parallel edges.
 
 ## Intuition
 
-I thought about cycles and how BFS (Breadth-First Search) finds shortest paths in unweighted graphs. If I run BFS from a start node `s`, I know the shortest distance from `s` to every other node. During BFS, when I explore an edge `(u, v)`:
+A normal DFS cycle detection only tells us whether a cycle exists. It does not give us the length of the cycle, and it certainly does not guarantee the shortest one.
 
-* If `v` is unvisited → standard BFS expansion.
-* If `v` is visited **and is not the parent** of `u` → then this edge `(u, v)` connects two nodes already reached via shortest paths from `s`, and together they form a cycle whose length is `dist[u] + dist[v] + 1`.
+BFS explores the graph level by level. That means the first time we reach an already visited node that is not our parent, we have found a cycle. Because BFS always finds the shortest path from the start node, the cycle length we calculate from the distances is guaranteed to be the shortest cycle that touches the current start node.
 
-So, if I run BFS from every vertex `s` and keep track of the minimal cycle length found, I will find the globally shortest cycle. Given constraints (`V, E ≤ 1000`) this is efficient enough.
-
----
+By running BFS from every vertex and keeping the minimum cycle length we ever see, we can find the overall shortest cycle in the graph.
 
 ## Approach
 
-1. Build adjacency list `adj` for the undirected graph.
-2. Initialize `ans = +∞`.
-3. For each vertex `s` in `0..V-1`:
+We run a separate BFS from every vertex in the graph.
 
-   * Run BFS from `s`.
-   * Keep arrays `dist[]` (distance from `s`) and `parent[]` (to avoid immediate parent edge).
-   * For each neighbor `v` of node `u` during BFS:
+For each starting vertex we keep two arrays:
+- dist[] – the distance (number of edges) from the start vertex to every other vertex
+- parent[] – the parent of every vertex in the BFS tree
 
-     * If `v` is unvisited: `dist[v] = dist[u] + 1`, `parent[v] = u`, push `v`.
-     * Else if `v` is visited and `parent[u] != v`: a cycle found; candidate length `dist[u] + dist[v] + 1`. Update `ans`.
-4. After BFS from all `s`, if `ans` is still `+∞`, return `-1`. Otherwise return `ans`.
+While exploring an edge from u to v:
+- If v has never been visited, we set its distance and parent and push it into the queue.
+- If v is already visited and v is not the parent of u, then the edge u–v closes a cycle. The length of that cycle is dist[u] + dist[v] + 1.
 
-I used BFS from every vertex because BFS gives shortest single-source distances; repeating for every source guarantees finding the shortest cycle in the graph.
+We keep a global variable that stores the smallest cycle length found so far. After trying every possible start vertex, if we never found a cycle we return -1, otherwise we return the minimum length.
 
----
+This approach works because every cycle will be discovered when we start BFS from any of its vertices, and BFS guarantees the shortest path distances.
 
 ## Data Structures Used
 
-* Adjacency list: `vector<vector<int>>` in C++, `List<Integer>[]` in Java, `Array of Arrays` in JavaScript, `list` of lists in Python.
-* Queue for BFS: `queue` / `deque` / simple array with head index in JS.
-* Arrays for `dist[]` and `parent[]`.
+- Adjacency list (given as input) – stores the undirected graph.
+- Queue – used for BFS traversal.
+- Distance array – stores the shortest distance from the current start vertex to every other vertex.
+- Parent array – helps us ignore the tree edge that brought us to the current node so we do not treat it as a back edge.
 
----
+All of these structures use O(V) extra space and are simple to implement in any language.
 
 ## Operations & Behavior Summary
 
-* Build graph: `O(V + E)` time, `O(V + E)` space.
-* For each start vertex, BFS explores edges and vertices: `O(V + E)` per BFS.
-* Looping BFS over all `V` vertices yields `O(V * (V + E))` worst-case time.
-* Parent check avoids counting trivial tree-edge as cycle.
-
----
+1. Initialize the answer to a very large number.
+2. For every possible start vertex from 0 to V-1:
+   - Create dist and parent arrays filled with -1.
+   - Set dist[start] = 0 and push start into the queue.
+   - While the queue is not empty:
+     - Take the front node u.
+     - For every neighbor v of u:
+       - If v is unvisited, set its distance and parent and enqueue it.
+       - Else if v is not the parent of u, update the answer with dist[u] + dist[v] + 1.
+3. After all BFS runs finish, if the answer is still the large number return -1, otherwise return the answer.
 
 ## Complexity
 
-* **Time Complexity:** `O(V * (V + E))` — I run BFS (which costs `O(V+E)`) from each of the `V` vertices in the worst case. Here `V` is number of vertices, `E` is number of edges. Given `V, E ≤ 1000` this is acceptable.
-* **Space Complexity:** `O(V + E)` — adjacency list plus `O(V)` temporary arrays (`dist`, `parent`) per BFS.
-
----
+| Complexity Type     | Value          | Explanation                                                                 |
+|---------------------|----------------|-----------------------------------------------------------------------------|
+| Time Complexity     | O(V * (V + E)) | We start a BFS from each of the V vertices. Each BFS takes O(V + E) time.  |
+| Space Complexity    | O(V)           | Distance array, parent array and the queue each use at most O(V) space.     |
 
 ## Multi-language Solutions
 
 ### C++
-
-```c++
-#include <bits/stdc++.h>
-using namespace std;
-
+```cpp
 class Solution {
   public:
-    int shortCycle(int V, vector<vector<int>>& edges) {
-        // build adjacency list
-        vector<vector<int>> adj(V);
-        for (auto &e : edges) {
-            int u = e[0], v = e[1];
-            adj[u].push_back(v);
-            adj[v].push_back(u);
-        }
-
+    int shortCycle(vector<vector<int>>& adj) {
+        int n = adj.size();
         int ans = INT_MAX;
-
-        // BFS from each node as source
-        for (int s = 0; s < V; ++s) {
-            vector<int> dist(V, -1), parent(V, -1);
+        for (int start = 0; start < n; start++) {
+            vector<int> dist(n, -1);
+            vector<int> parent(n, -1);
             queue<int> q;
-            dist[s] = 0;
-            q.push(s);
-
+            dist[start] = 0;
+            q.push(start);
             while (!q.empty()) {
-                int u = q.front(); q.pop();
+                int u = q.front();
+                q.pop();
                 for (int v : adj[u]) {
                     if (dist[v] == -1) {
-                        // expand to unvisited neighbor
                         dist[v] = dist[u] + 1;
                         parent[v] = u;
                         q.push(v);
                     } else if (parent[u] != v) {
-                        // visited and not parent => found a cycle
-                        int cycle_len = dist[u] + dist[v] + 1;
-                        ans = min(ans, cycle_len);
+                        ans = min(ans, dist[u] + dist[v] + 1);
                     }
                 }
             }
         }
-
-        return (ans == INT_MAX) ? -1 : ans;
+        return ans == INT_MAX ? -1 : ans;
     }
 };
 ```
 
 ### Java
-
 ```java
-import java.util.*;
-
 class Solution {
-    public int shortCycle(int V, int[][] edges) {
-        // build adjacency list
-        List<Integer>[] adj = new ArrayList[V];
-        for (int i = 0; i < V; ++i) adj[i] = new ArrayList<>();
-        for (int[] e : edges) {
-            int u = e[0], v = e[1];
-            adj[u].add(v);
-            adj[v].add(u);
-        }
-
+    public int shortCycle(ArrayList<ArrayList<Integer>> adj) {
+        int n = adj.size();
         int ans = Integer.MAX_VALUE;
-
-        // BFS from every vertex
-        for (int s = 0; s < V; ++s) {
-            int[] dist = new int[V];
-            int[] parent = new int[V];
+        for (int start = 0; start < n; start++) {
+            int[] dist = new int[n];
+            int[] parent = new int[n];
             Arrays.fill(dist, -1);
             Arrays.fill(parent, -1);
-            Queue<Integer> q = new ArrayDeque<>();
-            dist[s] = 0;
-            q.add(s);
-
+            Queue<Integer> q = new LinkedList<>();
+            dist[start] = 0;
+            q.add(start);
             while (!q.isEmpty()) {
                 int u = q.poll();
-                for (int v : adj[u]) {
+                for (int v : adj.get(u)) {
                     if (dist[v] == -1) {
                         dist[v] = dist[u] + 1;
                         parent[v] = u;
                         q.add(v);
                     } else if (parent[u] != v) {
-                        int cycleLen = dist[u] + dist[v] + 1;
-                        ans = Math.min(ans, cycleLen);
+                        ans = Math.min(ans, dist[u] + dist[v] + 1);
                     }
                 }
             }
         }
-
-        return (ans == Integer.MAX_VALUE) ? -1 : ans;
+        return ans == Integer.MAX_VALUE ? -1 : ans;
     }
 }
 ```
 
 ### JavaScript
-
 ```javascript
 /**
- * @param {number} V
- * @param {number[][]} edges
+ * @param {number[][]} adj
  * @returns {number}
  */
+
 class Solution {
-    shortCycle(V, edges) {
-        // build adjacency list
-        const adj = Array.from({length: V}, () => []);
-        for (const e of edges) {
-            const [u, v] = e;
-            adj[u].push(v);
-            adj[v].push(u);
-        }
-
-        let ans = Number.MAX_SAFE_INTEGER;
-
-        // BFS from each vertex
-        for (let s = 0; s < V; ++s) {
-            const dist = new Array(V).fill(-1);
-            const parent = new Array(V).fill(-1);
-
-            const q = []; // use array as queue
-            let head = 0;
-            dist[s] = 0;
-            q.push(s);
-
-            while (head < q.length) {
-                const u = q[head++];
-                for (const v of adj[u]) {
+    shortCycle(adj) {
+        let n = adj.length;
+        let ans = Infinity;
+        for (let start = 0; start < n; start++) {
+            let dist = new Array(n).fill(-1);
+            let parent = new Array(n).fill(-1);
+            let q = [];
+            dist[start] = 0;
+            q.push(start);
+            while (q.length > 0) {
+                let u = q.shift();
+                for (let v of adj[u]) {
                     if (dist[v] === -1) {
                         dist[v] = dist[u] + 1;
                         parent[v] = u;
                         q.push(v);
                     } else if (parent[u] !== v) {
-                        const cycleLen = dist[u] + dist[v] + 1;
-                        if (cycleLen < ans) ans = cycleLen;
+                        ans = Math.min(ans, dist[u] + dist[v] + 1);
                     }
                 }
             }
         }
-
-        return ans === Number.MAX_SAFE_INTEGER ? -1 : ans;
+        return ans === Infinity ? -1 : ans;
     }
 }
 ```
 
 ### Python3
-
 ```python
-from collections import deque
-
 class Solution:
-    def shortCycle(self, V, edges):
-        # build adjacency list
-        adj = [[] for _ in range(V)]
-        for u, v in edges:
-            adj[u].append(v)
-            adj[v].append(u)
-
+    def shortCycle(self, adj: list[list[int]]) -> int:
+        n = len(adj)
         ans = float('inf')
-
-        # BFS from every vertex
-        for s in range(V):
-            dist = [-1] * V
-            parent = [-1] * V
-            dq = deque()
-            dist[s] = 0
-            dq.append(s)
-
-            while dq:
-                u = dq.popleft()
+        for start in range(n):
+            dist = [-1] * n
+            parent = [-1] * n
+            from collections import deque
+            q = deque()
+            dist[start] = 0
+            q.append(start)
+            while q:
+                u = q.popleft()
                 for v in adj[u]:
                     if dist[v] == -1:
                         dist[v] = dist[u] + 1
                         parent[v] = u
-                        dq.append(v)
+                        q.append(v)
                     elif parent[u] != v:
-                        cycle_len = dist[u] + dist[v] + 1
-                        if cycle_len < ans:
-                            ans = cycle_len
-
+                        ans = min(ans, dist[u] + dist[v] + 1)
         return -1 if ans == float('inf') else ans
 ```
 
----
-
 ## Step-by-step Detailed Explanation (C++, Java, JavaScript, Python3)
 
-I'll explain the algorithm step-by-step using the C++ implementation as a baseline (the other languages mirror the same logic and variables).
+The core logic is identical across all four languages. Here is the reasoning behind every important decision.
 
-1. **Build adjacency list:**
+We first store the number of vertices in a variable n. This is simply the size of the adjacency list.
 
-   ```c++
-   vector<vector<int>> adj(V);
-   for (auto &e : edges) {
-       int u = e[0], v = e[1];
-       adj[u].push_back(v);
-       adj[v].push_back(u);
-   }
-   ```
+We create a variable ans and set it to a very large value (INT_MAX in C++, Integer.MAX_VALUE in Java, Infinity in JavaScript, float('inf') in Python). This way the first real cycle we find will automatically become the new answer.
 
-   * Convert edge list to adjacency list so we can iterate neighbors quickly.
-   * For undirected graph, add both directions.
+We then loop over every possible start vertex. This is necessary because a small cycle might exist in a part of the graph that is far from a single starting point. Starting from every node guarantees we do not miss it.
 
-2. **Initialize answer:**
+Inside the loop we create two arrays of size n:
+- dist is filled with -1 to mean “not visited yet”.
+- parent is also filled with -1.
 
-   ```c++
-   int ans = INT_MAX;
-   ```
+We put the start vertex into a queue and set its distance to 0. This is the classic BFS initialization.
 
-   * `ans` will store the minimum cycle length found.
+While the queue is not empty we take the front node u. For every neighbor v of u we perform two checks:
 
-3. **BFS from every start vertex `s`:**
+1. If dist[v] is still -1, we have never seen v. We set dist[v] = dist[u] + 1, remember that we came from u (parent[v] = u), and push v into the queue. This is the normal tree-building step of BFS.
 
-   ```c++
-   for (int s = 0; s < V; ++s) {
-       vector<int> dist(V, -1), parent(V, -1);
-       queue<int> q;
-       dist[s] = 0;
-       q.push(s);
-       ...
-   }
-   ```
+2. If dist[v] is already known and parent[u] is not equal to v, then the edge u–v is a back edge. The cycle is formed by the path from start to u, the path from start to v, and the single edge connecting them. Its length is therefore dist[u] + dist[v] + 1. We update ans if this value is smaller.
 
-   * For each `s`, we reset `dist` and `parent`.
-   * `dist[x] == -1` indicates `x` not visited in this BFS.
-   * `parent[x]` stores the predecessor of `x` in BFS tree to avoid counting parent-child edge as cycle.
+We carefully skip the case when v is the parent of u because that edge is the one we already used to reach u. Treating it as a cycle would be wrong.
 
-4. **BFS loop and cycle detection:**
+After the BFS from the current start finishes we move to the next start vertex and repeat. When every start has been tried we check ans. If it is still the large initial value we return -1, otherwise we return the smallest cycle length we recorded.
 
-   ```c++
-   while (!q.empty()) {
-       int u = q.front(); q.pop();
-       for (int v : adj[u]) {
-           if (dist[v] == -1) {
-               dist[v] = dist[u] + 1;
-               parent[v] = u;
-               q.push(v);
-           } else if (parent[u] != v) {
-               int cycle_len = dist[u] + dist[v] + 1;
-               ans = min(ans, cycle_len);
-           }
-       }
-   }
-   ```
-
-   * When visiting neighbor `v`:
-
-     * If unvisited: standard BFS (set `dist`, `parent`, enqueue).
-     * If visited and `v` is not `u`'s parent: this means there's an alternative path connecting `u` and `v` (two different tree paths from `s` to `u` and `s` to `v` plus edge `(u, v)` forms a cycle).
-     * The cycle length formula `dist[u] + dist[v] + 1`:
-
-       * `dist[u]` edges from `s` to `u`.
-       * `dist[v]` edges from `s` to `v`.
-       * plus edge `(u, v)` connects them => full cycle count = sum + 1.
-
-5. **Return result:**
-
-   ```c++
-   return (ans == INT_MAX) ? -1 : ans;
-   ```
-
-   * If no cycle ever found, `ans` remains `INT_MAX` → return `-1`.
-
-**Why does this find the shortest cycle?**
-
-* BFS ensures `dist[]` are shortest distances from `s`. For a fixed `s`, the first time we detect a cycle using `dist` values gives us the shortest cycle that includes vertices reachable from `s` as combined paths to `u` and `v`. Running BFS from every `s` ensures we consider all cycles anywhere in the graph; tracking the minimum gives the global shortest cycle.
-
-**Language-specific notes:**
-
-* JavaScript: I used an array `q` with `head` index to implement a queue efficiently without frequent `shift()` calls.
-* Python: used `collections.deque` for efficient `popleft()` operations.
-* Java: `ArrayDeque` is used as the BFS queue; careful to use `int[]` for `dist` and `parent` and `Arrays.fill`.
-
----
+The same logic is expressed with the syntax of each language, but the reasoning never changes.
 
 ## Examples
 
 **Example 1**
 
-```
-Input:
-V = 7, E = 8
-edges = [[0,5],[0,6],[5,1],[6,1],[6,2],[2,3],[3,4],[1,4]]
+Input:  
+adj = [[5, 6], [5, 6, 4], [6, 3], [2, 4], [3, 1], [0, 1], [0, 1, 2]]
 
-Output: 4
+Possible cycles:  
+0 → 5 → 1 → 6 → 0 (length 4)  
+1 → 4 → 3 → 2 → 6 → 1 (length 5)
 
-Explanation:
-One shortest cycle is 0 → 5 → 1 → 6 → 0 (length 4).
-```
+The shortest cycle has length 4.
 
 **Example 2**
 
-```
-Input:
-V = 7, E = 9
-edges = [[0,5],[0,6],[1,2],[1,4],[1,5],[1,6],[2,6],[2,3],[3,4]]
+Input:  
+adj = [[5, 6], [2, 4, 5, 6], [1, 6, 3], [2, 4], [1, 3], [0, 1], [0, 1, 2]]
 
-Output: 3
+Possible cycles:  
+1 → 2 → 6 → 1 (length 3)  
+1 → 2 → 3 → 4 → 1 (length 4)  
+0 → 5 → 1 → 6 → 0 (length 4)
 
-Explanation:
-One shortest cycle is 1 → 2 → 6 → 1 (length 3).
-```
+The shortest cycle has length 3.
 
-**Edge cases**
+In both cases the algorithm finds the smallest length by examining the back edges discovered during the multiple BFS runs.
 
-* No cycles (a tree): returns `-1`.
-* Parallel edges or self-loops: the code will treat two parallel edges as a cycle of length 2, and a self-loop as cycle length 1. (If input guarantee excludes them, no special handling needed.)
+## How to Use / Run Locally
 
----
+**C++**  
+1. Copy the C++ solution into a file named main.cpp.  
+2. Compile with: g++ -std=c++17 main.cpp -o main  
+3. Run with: ./main  
+You will need to add a small driver that reads the adjacency list and prints the result.
 
-## How to use / Run locally
+**Java**  
+1. Copy the Java solution into a file named Solution.java.  
+2. Compile with: javac Solution.java  
+3. Run with: java Solution  
+Add a main method that builds the adjacency list and calls shortCycle.
 
-### C++
+**JavaScript**  
+1. Copy the JavaScript solution into a file named solution.js.  
+2. Run with: node solution.js  
+Add a few lines at the bottom to create the adjacency list and print the answer.
 
-1. Create a file `solution.cpp`.
-2. Paste the C++ code (wrap into a `main` if you want to test manually).
-3. Compile and run:
+**Python3**  
+1. Copy the Python solution into a file named solution.py.  
+2. Run with: python3 solution.py  
+Add a small test harness that creates the adjacency list and prints the return value of shortCycle.
 
-```bash
-g++ -std=c++17 -O2 solution.cpp -o solution
-./solution
-```
-
-### Java
-
-1. Create `Solution.java` with the `Solution` class and a `main` method to test.
-2. Compile and run:
-
-```bash
-javac Solution.java
-java Solution
-```
-
-### JavaScript (Node.js)
-
-1. Create `solution.js`. Use Node to execute.
-2. Example:
-
-```bash
-node solution.js
-```
-
-> In JS, export or directly call the `shortCycle` method on an instance of `Solution` with test input.
-
-### Python3
-
-1. Create `solution.py`.
-2. Add test harness to instantiate `Solution` and call `shortCycle`.
-3. Run:
-
-```bash
-python3 solution.py
-```
-
----
+In all cases the function expects the adjacency list exactly as described in the problem statement.
 
 ## Notes & Optimizations
 
-* **Complexity tradeoff:** Current approach `O(V * (V + E))` is straightforward and safe for constraints up to 1000. For much larger graphs, alternative methods exist:
-
-  * For each edge `(u, v)`, temporarily remove it and find the shortest path distance between `u` and `v` using BFS; if there is a path of length `d`, then cycle length via that edge is `d + 1`. This takes `O(E * (V + E))` worst-case which may be similar but sometimes faster depending on graph density.
-  * Use specialized algorithms for girth detection (minimum cycle length) in sparse graphs; some techniques rely on matrix multiplication or more advanced graph algorithms.
-* **Parallel edges/self-loops:** If problem guarantees simple graphs, ignore. Otherwise detect self-loop → return 1, parallel edges → return 2 at input parsing stage for early exit.
-* **Early pruning:** If I find the smallest possible cycle for an undirected simple graph is 3. If I find a cycle of length 3 at any time, I can return 3 immediately (cannot get smaller except 1 or 2 in presence of loops/parallel edges). That is a good optimization if triangles are common.
-* **Memory:** We reuse fixed-size arrays `dist` and `parent` per BFS to keep memory bounded.
-
----
+- The graph has no self-loops or multiple edges, so we do not need extra checks for those cases.
+- Because the graph is undirected, every edge appears twice in the adjacency list. The parent array correctly handles this.
+- The solution already matches the expected time complexity O(V*(V+E)). For the given constraints (V ≤ 1000) this is acceptable.
+- An alternative approach using Floyd-Warshall can also find the shortest cycle, but it would be slower (O(V³)) and is not needed here.
+- If the graph is disconnected, the multiple BFS starts still cover every component, so no extra handling is required.
 
 ## Author
-
-* [Md. Aarzoo Islam](https://bento.me/withaarzoo)
+[Md Aarzoo Islam](https://www.instagram.com/codewithaarzoo.in/)
