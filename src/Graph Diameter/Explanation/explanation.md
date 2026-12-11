@@ -1,569 +1,284 @@
-# Graph Diameter — README
-
-**Problem Title:** Graph Diameter
-
----
+# Graph Diameter - GeeksforGeeks Solution
 
 ## Table of Contents
-
-* [Problem Summary](#problem-summary)
-* [Constraints](#constraints)
-* [Intuition](#intuition)
-* [Approach](#approach)
-* [Data Structures Used](#data-structures-used)
-* [Operations & Behavior Summary](#operations--behavior-summary)
-* [Complexity](#complexity)
-* [Multi-language Solutions](#multi-language-solutions)
-
-  * [C++](#c)
-  * [Java](#java)
-  * [JavaScript](#javascript)
-  * [Python3](#python3)
-* [Step-by-step Detailed Explanation (C++, Java, JavaScript, Python3)](#step-by-step-detailed-explanation-c-java-javascript-python3)
-* [Examples](#examples)
-* [How to use / Run locally](#how-to-use--run-locally)
-* [Notes & Optimizations](#notes--optimizations)
-* [Author](#author)
-
----
+- [Problem Summary](#problem-summary)
+- [Constraints](#constraints)
+- [Intuition](#intuition)
+- [Approach](#approach)
+- [Data Structures Used](#data-structures-used)
+- [Operations & Behavior Summary](#operations--behavior-summary)
+- [Complexity](#complexity)
+- [Multi-language Solutions](#multi-language-solutions)
+  - [C++](#c)
+  - [Java](#java)
+  - [JavaScript](#javascript)
+  - [Python3](#python3)
+- [Step-by-step Detailed Explanation (C++, Java, JavaScript, Python3)](#step-by-step-detailed-explanation-c-java-javascript-python3)
+- [Examples](#examples)
+- [How to Use / Run Locally](#how-to-use--run-locally)
+- [Notes & Optimizations](#notes--optimizations)
+- [Author](#author)
 
 ## Problem Summary
 
-Given an undirected graph with `V` vertices and `E` edges (edges given as pairs of vertices), compute the diameter of the graph. The diameter is defined as the maximum shortest-path distance (number of edges) between any pair of vertices **inside the same connected component**. If the graph has multiple components (a forest), the overall diameter is the maximum diameter among all components.
+You are given an undirected connected graph with V vertices numbered from 0 to V-1. The graph is provided as an adjacency list. The important detail is that the graph contains no cycles, so it is a tree.
 
----
+Your task is to find the diameter of this tree. The diameter is the number of edges on the longest path that exists between any two vertices.
+
+In simple terms, you need to discover the two nodes that are farthest apart and return the length of the path that connects them.
 
 ## Constraints
 
-* `2 ≤ V ≤ 10^5`
-* `1 ≤ E ≤ V - 1` (the problem often appears as tree/forest; handle general undirected graphs)
-* `0 ≤ edges[i][0], edges[i][1] < V`
-
-(Complexities below assume the usual constraint that total `V + E` fits in memory/time limits.)
-
----
+- 2 ≤ adj.size() ≤ 10^5
+- 0 ≤ adj[i][j] < adj.size()
+- The graph is connected and contains no cycles (it is a tree)
+- Expected time complexity: O(V + E)
+- Expected auxiliary space: O(V)
 
 ## Intuition
 
-I thought about trees and the well-known two-BFS trick: if the component is a tree (or any connected unweighted graph), a BFS from any node finds the farthest node `A`. A BFS from `A` finds the farthest node `B` and the distance between `A` and `B` is the diameter of that component. For a general graph that’s unweighted and connected, BFS still gives shortest paths in terms of edges, so the same technique works per connected component. So I will: for each component, use two BFS runs to compute its diameter and take the maximum across components.
+When I first looked at the problem I noticed that the graph is a tree. In a tree there is exactly one unique path between any pair of nodes. That means the diameter is simply the longest of those unique paths.
 
----
+I remembered a classic fact about trees: if you start a BFS or DFS from any node and find the farthest node from it, that farthest node must be one of the two ends of a diameter. Running a second BFS from that node then gives you the true diameter length. This two-pass idea felt like the cleanest way to solve the problem without checking every possible pair of nodes.
 
 ## Approach
 
-1. Build adjacency list `adj` from edge list (O(E)).
-2. Maintain an array `processed` (or `visited`) to ensure each connected component is handled once.
-3. For every unprocessed node `s`:
+I start a BFS from an arbitrary node (node 0 works fine).  
+During this BFS I keep track of the node that ends up farthest from the start.  
 
-   * BFS from `s` that (a) discovers all nodes in this component and (b) returns the farthest node `u` from `s`. Mark component nodes processed.
-   * BFS from `u` to compute the maximum distance reachable in that component (this is the component diameter).
-   * Update global maximum diameter with component diameter.
-4. Return the global maximum.
+I then run a second BFS, this time starting from the farthest node found in the first pass.  
+The maximum distance discovered by the second BFS is exactly the diameter of the tree.
 
-I use BFS because in an unweighted graph BFS returns shortest distances (in edges). Two BFS per component yields the diameter efficiently.
-
----
+Both BFS traversals visit every node and every edge a constant number of times, so the whole solution stays linear in the size of the tree.
 
 ## Data Structures Used
 
-* Adjacency list (`vector<vector<int>>` / `List<List<Integer>>` / `Array of arrays`) — O(V + E)
-* Queue for BFS — O(V) worst-case
-* Distance array (`dist`) — O(V)
-* Boolean/char processed array — O(V)
+- Adjacency list (vector / ArrayList / list of lists) – the input representation of the tree.
+- Queue – used for the BFS traversal so that nodes are processed level by level.
+- Distance / visited array – stores the distance of each node from the current BFS source and also marks visited nodes.
 
----
+These structures give O(1) neighbor access and O(V) extra memory, which matches the required complexity.
 
 ## Operations & Behavior Summary
 
-* `build adjacency`: O(E) — add both directions since graph is undirected.
-* `bfs_collect(start)`: BFS from `start` that returns the farthest node and the list of nodes in that connected component.
-* `bfs_maxdist(src)`: BFS from `src` that returns maximum distance found (diameter of that component).
-* For every unprocessed node call `bfs_collect` once and `bfs_maxdist` once → total O(V + E).
-
----
+1. Create a distance array of size V and initialize every entry to -1 (unvisited).
+2. Push the chosen start node into a queue and set its distance to 0.
+3. While the queue is not empty:
+   - Pop the front node.
+   - For every neighbor that has never been visited, set its distance to current distance + 1, push it into the queue, and update the “farthest node so far” if needed.
+4. After the first BFS finishes, take the farthest node it discovered.
+5. Repeat the same BFS process starting from that farthest node.
+6. The largest distance value returned by the second BFS is the diameter.
 
 ## Complexity
 
-* **Time Complexity:** `O(V + E)`
-
-  * Building adjacency list: `O(E)`.
-  * Across all components each vertex/edge is visited at most a constant number of times (in BFS), so total BFS cost is `O(V + E)`.
-  * Thus overall `O(V + E)`.
-* **Space Complexity:** `O(V + E)`
-
-  * Adjacency list uses `O(V + E)`.
-  * Extra arrays (`dist`, `processed`, BFS queue`) use`O(V)`.
-
----
+| Aspect            | Complexity | Explanation                                                                 |
+|-------------------|------------|-----------------------------------------------------------------------------|
+| Time Complexity   | O(V + E)   | Two BFS traversals each examine every vertex and every edge a constant number of times. Because the graph is a tree, E = V-1, so the bound is also O(V). |
+| Space Complexity  | O(V)       | A distance array of size V and a queue that never holds more than V nodes.  |
 
 ## Multi-language Solutions
 
-> The following implementations follow the two-BFS per component approach discussed above.
-
----
-
 ### C++
-
-```c++
-#include <bits/stdc++.h>
-using namespace std;
-
+```cpp
 class Solution {
-public:
-    // BFS that collects nodes of the component and returns the farthest node
-    pair<int, vector<int>> bfs_collect(int start, const vector<vector<int>>& adj) {
+  public:
+    int diameter(vector<vector<int>>& adj) {
         int n = adj.size();
-        vector<int> dist(n, -1);
-        queue<int> q;
-        q.push(start);
-        dist[start] = 0;
-        int farthest = start;
-        vector<int> component;
-        while (!q.empty()) {
-            int u = q.front(); q.pop();
-            component.push_back(u);
-            if (dist[u] > dist[farthest]) farthest = u;
-            for (int v : adj[u]) {
-                if (dist[v] == -1) {
-                    dist[v] = dist[u] + 1;
-                    q.push(v);
+        auto bfs = [&](int start) {
+            vector<int> dist(n, -1);
+            queue<int> q;
+            q.push(start);
+            dist[start] = 0;
+            int far = start;
+            while (!q.empty()) {
+                int u = q.front();
+                q.pop();
+                for (int v : adj[u]) {
+                    if (dist[v] == -1) {
+                        dist[v] = dist[u] + 1;
+                        q.push(v);
+                        if (dist[v] > dist[far]) far = v;
+                    }
                 }
             }
-        }
-        return {farthest, component};
-    }
-
-    // BFS from src to compute maximum distance reachable from src
-    int bfs_maxdist(int src, const vector<vector<int>>& adj) {
-        int n = adj.size();
-        vector<int> dist(n, -1);
-        queue<int> q;
-        q.push(src);
-        dist[src] = 0;
-        int maxd = 0;
-        while (!q.empty()) {
-            int u = q.front(); q.pop();
-            maxd = max(maxd, dist[u]);
-            for (int v : adj[u]) {
-                if (dist[v] == -1) {
-                    dist[v] = dist[u] + 1;
-                    q.push(v);
-                }
-            }
-        }
-        return maxd;
-    }
-
-    // Public API: compute diameter (maximum shortest-path distance in edges across components)
-    int diameter(int V, vector<vector<int>>& edges) {
-        if (V <= 1) return 0;
-        vector<vector<int>> adj(V);
-        for (auto &e : edges) {
-            int a = e[0], b = e[1];
-            adj[a].push_back(b);
-            adj[b].push_back(a);
-        }
-
-        vector<char> processed(V, 0);
-        int answer = 0;
-        for (int i = 0; i < V; ++i) {
-            if (processed[i]) continue;
-            auto res = bfs_collect(i, adj);
-            int u = res.first;
-            vector<int> compNodes = res.second;
-            for (int node : compNodes) processed[node] = 1;
-            int compDiam = bfs_maxdist(u, adj);
-            answer = max(answer, compDiam);
-        }
-        return answer;
+            return make_pair(far, dist[far]);
+        };
+        auto p1 = bfs(0);
+        auto p2 = bfs(p1.first);
+        return p2.second;
     }
 };
-
-// Example main (for local testing)
-/*
-int main() {
-    Solution sol;
-    int V = 7;
-    vector<vector<int>> edges = {{0,2},{0,4},{0,3},{3,1},{3,5},{1,6}};
-    cout << sol.diameter(V, edges) << "\n"; // Output: 4
-    return 0;
-}
-*/
 ```
-
----
 
 ### Java
-
 ```java
-import java.util.*;
-
 class Solution {
-    // BFS that collects nodes of the component and returns the farthest node
-    private Pair bfsCollect(int start, List<List<Integer>> adj) {
+    public int diameter(ArrayList<ArrayList<Integer>> adj) {
         int n = adj.size();
+        int[] res = bfs(adj, 0, n);
+        res = bfs(adj, res[0], n);
+        return res[1];
+    }
+    private int[] bfs(ArrayList<ArrayList<Integer>> adj, int start, int n) {
         int[] dist = new int[n];
         Arrays.fill(dist, -1);
         Queue<Integer> q = new LinkedList<>();
-        List<Integer> component = new ArrayList<>();
         q.add(start);
         dist[start] = 0;
-        int farthest = start;
+        int far = start;
         while (!q.isEmpty()) {
             int u = q.poll();
-            component.add(u);
-            if (dist[u] > dist[farthest]) farthest = u;
             for (int v : adj.get(u)) {
                 if (dist[v] == -1) {
                     dist[v] = dist[u] + 1;
                     q.add(v);
+                    if (dist[v] > dist[far]) far = v;
                 }
             }
         }
-        return new Pair(farthest, component);
+        return new int[]{far, dist[far]};
     }
-
-    // BFS from src to compute maximum distance reachable from src
-    private int bfsMaxDist(int src, List<List<Integer>> adj) {
-        int n = adj.size();
-        int[] dist = new int[n];
-        Arrays.fill(dist, -1);
-        Queue<Integer> q = new LinkedList<>();
-        q.add(src);
-        dist[src] = 0;
-        int maxd = 0;
-        while (!q.isEmpty()) {
-            int u = q.poll();
-            maxd = Math.max(maxd, dist[u]);
-            for (int v : adj.get(u)) {
-                if (dist[v] == -1) {
-                    dist[v] = dist[u] + 1;
-                    q.add(v);
-                }
-            }
-        }
-        return maxd;
-    }
-
-    public int diameter(int V, int[][] edges) {
-        if (V <= 1) return 0;
-        List<List<Integer>> adj = new ArrayList<>();
-        for (int i = 0; i < V; ++i) adj.add(new ArrayList<>());
-        for (int[] e : edges) {
-            adj.get(e[0]).add(e[1]);
-            adj.get(e[1]).add(e[0]);
-        }
-
-        boolean[] processed = new boolean[V];
-        int answer = 0;
-        for (int i = 0; i < V; ++i) {
-            if (processed[i]) continue;
-            Pair res = bfsCollect(i, adj);
-            int u = res.farthest;
-            for (int node : res.component) processed[node] = true;
-            int compDiam = bfsMaxDist(u, adj);
-            answer = Math.max(answer, compDiam);
-        }
-        return answer;
-    }
-
-    // Simple Pair helper
-    private static class Pair {
-        int farthest;
-        List<Integer> component;
-        Pair(int f, List<Integer> c) { farthest = f; component = c; }
-    }
-
-    // Example main for quick test
-    /*
-    public static void main(String[] args) {
-        Solution sol = new Solution();
-        int V = 7;
-        int[][] edges = {{0,2},{0,4},{0,3},{3,1},{3,5},{1,6}};
-        System.out.println(sol.diameter(V, edges)); // 4
-    }
-    */
 }
 ```
-
----
 
 ### JavaScript
-
 ```javascript
-// Class-style implementation for consistency with other languages
+/**
+ * @param {number[][]} adj
+ * @returns {number}
+ */
+
 class Solution {
-    // BFS that collects component nodes and returns farthest node
-    bfsCollect(start, adj) {
+    diameter(adj) {
         const n = adj.length;
-        const dist = new Array(n).fill(-1);
-        const q = [];
-        let qi = 0;
-        q.push(start);
-        dist[start] = 0;
-        let farthest = start;
-        const component = [];
-        while (qi < q.length) {
-            const u = q[qi++];
-            component.push(u);
-            if (dist[u] > dist[farthest]) farthest = u;
-            for (const v of adj[u]) {
-                if (dist[v] === -1) {
-                    dist[v] = dist[u] + 1;
-                    q.push(v);
+        const bfs = (start) => {
+            const dist = new Array(n).fill(-1);
+            const q = [start];
+            dist[start] = 0;
+            let far = start;
+            let head = 0;
+            while (head < q.length) {
+                const u = q[head++];
+                for (const v of adj[u]) {
+                    if (dist[v] === -1) {
+                        dist[v] = dist[u] + 1;
+                        q.push(v);
+                        if (dist[v] > dist[far]) far = v;
+                    }
                 }
             }
-        }
-        return { farthest, component };
-    }
-
-    // BFS from src to compute maximum distance reachable (diameter)
-    bfsMaxDist(src, adj) {
-        const n = adj.length;
-        const dist = new Array(n).fill(-1);
-        const q = [];
-        let qi = 0;
-        q.push(src);
-        dist[src] = 0;
-        let maxd = 0;
-        while (qi < q.length) {
-            const u = q[qi++];
-            maxd = Math.max(maxd, dist[u]);
-            for (const v of adj[u]) {
-                if (dist[v] === -1) {
-                    dist[v] = dist[u] + 1;
-                    q.push(v);
-                }
-            }
-        }
-        return maxd;
-    }
-
-    diameter(V, edges) {
-        if (V <= 1) return 0;
-        const adj = Array.from({length: V}, () => []);
-        for (const e of edges) {
-            const a = e[0], b = e[1];
-            adj[a].push(b);
-            adj[b].push(a);
-        }
-        const processed = new Array(V).fill(false);
-        let answer = 0;
-        for (let i = 0; i < V; ++i) {
-            if (processed[i]) continue;
-            const { farthest: u, component } = this.bfsCollect(i, adj);
-            for (const node of component) processed[node] = true;
-            const compDiam = this.bfsMaxDist(u, adj);
-            answer = Math.max(answer, compDiam);
-        }
-        return answer;
+            return [far, dist[far]];
+        };
+        const p1 = bfs(0);
+        const p2 = bfs(p1[0]);
+        return p2[1];
     }
 }
-
-// Example usage:
-/*
-const sol = new Solution();
-const V = 7;
-const edges = [[0,2],[0,4],[0,3],[3,1],[3,5],[1,6]];
-console.log(sol.diameter(V, edges)); // 4
-*/
 ```
-
----
 
 ### Python3
-
 ```python
-from collections import deque
-
 class Solution:
-    # BFS from start: returns farthest node and list of nodes in the component
-    def bfs_collect(self, start, adj):
+    def diameter(self, adj: list) -> int:
         n = len(adj)
-        dist = [-1] * n
-        q = deque([start])
-        dist[start] = 0
-        farthest = start
-        comp = []
-        while q:
-            u = q.popleft()
-            comp.append(u)
-            if dist[u] > dist[farthest]:
-                farthest = u
-            for v in adj[u]:
-                if dist[v] == -1:
-                    dist[v] = dist[u] + 1
-                    q.append(v)
-        return farthest, comp
-
-    # BFS from src to compute maximum distance reachable (diameter)
-    def bfs_maxdist(self, src, adj):
-        n = len(adj)
-        dist = [-1] * n
-        q = deque([src])
-        dist[src] = 0
-        maxd = 0
-        while q:
-            u = q.popleft()
-            if dist[u] > maxd:
-                maxd = dist[u]
-            for v in adj[u]:
-                if dist[v] == -1:
-                    dist[v] = dist[u] + 1
-                    q.append(v)
-        return maxd
-
-    def diameter(self, V, edges):
-        if V <= 1:
-            return 0
-        adj = [[] for _ in range(V)]
-        for a, b in edges:
-            adj[a].append(b)
-            adj[b].append(a)
-
-        processed = [False] * V
-        answer = 0
-        for i in range(V):
-            if processed[i]:
-                continue
-            u, comp_nodes = self.bfs_collect(i, adj)
-            for node in comp_nodes:
-                processed[node] = True
-            comp_diam = self.bfs_maxdist(u, adj)
-            if comp_diam > answer:
-                answer = comp_diam
-        return answer
-
-# Example to test:
-# if __name__ == "__main__":
-#     sol = Solution()
-#     V = 7
-#     edges = [[0,2],[0,4],[0,3],[3,1],[3,5],[1,6]]
-#     print(sol.diameter(V, edges))  # 4
+        def bfs(start):
+            dist = [-1] * n
+            q = [start]
+            dist[start] = 0
+            far = start
+            head = 0
+            while head < len(q):
+                u = q[head]
+                head += 1
+                for v in adj[u]:
+                    if dist[v] == -1:
+                        dist[v] = dist[u] + 1
+                        q.append(v)
+                        if dist[v] > dist[far]:
+                            far = v
+            return far, dist[far]
+        far1, _ = bfs(0)
+        _, diam = bfs(far1)
+        return diam
 ```
-
----
 
 ## Step-by-step Detailed Explanation (C++, Java, JavaScript, Python3)
 
-Below I explain the core algorithm step-by-step (the same logic applies to all languages). I'll break it down into the important operations and map them to code behavior.
+The core logic is identical in every language; only the syntax for queues, arrays and loops changes.
 
-1. **Build adjacency list**
+I first write a helper that performs one BFS.  
+Inside the helper I allocate a distance array filled with -1.  
+I push the start node, set its distance to 0, and keep a variable that remembers the farthest node seen so far.  
 
-   * Reason: iterating neighbors is fast with adjacency lists. Each edge `u-v` is added to both `adj[u]` and `adj[v]`.
-   * Complexity: `O(E)` time and `O(V+E)` memory.
+While the queue still has nodes I dequeue one, look at each of its neighbors, and if a neighbor is still marked -1 I update its distance, enqueue it, and check whether it is now the farthest node.  
 
-2. **Find components once (bfs_collect)**
+After the queue empties the helper returns both the farthest node and the distance to it.  
 
-   * Start BFS from any unprocessed node `start`.
-   * Keep a `dist` array initialized to `-1` (unvisited).
-   * Set `dist[start] = 0`, push `start` into queue.
-   * While queue not empty:
+In the main function I call the helper once from node 0.  
+I take the node that came back as farthest and call the helper a second time with that node as the new start.  
+The distance returned by the second call is the answer I return.
 
-     * Pop `u`, append `u` to `component` list (so we can mark processed later).
-     * For each neighbor `v` of `u`, if `dist[v] == -1`, set `dist[v] = dist[u] + 1` and push `v`.
-     * Track `farthest` node as the one with maximum `dist[]`.
-   * After BFS finishes:
+This two-BFS pattern works for every language because BFS on an unweighted tree always produces the correct shortest-path distances, and the theoretical guarantee about tree diameters holds regardless of the programming language.
 
-     * `component` contains all nodes in this connected component.
-     * `farthest` is the farthest node found from `start`.
-   * This corresponds to `bfs_collect()` in code.
-
-3. **Mark component nodes processed**
-
-   * Use `processed[node] = true` (or `char` in C++) for each node in `component`. This prevents reprocessing the same component in the outer loop.
-
-4. **Compute component diameter (bfs_maxdist)**
-
-   * Run BFS again, this time from `u = farthest` returned in step 2.
-   * BFS produces shortest distances from `u` to every node in the component.
-   * The maximum `dist[]` seen in this BFS is the diameter (number of edges between the two farthest nodes inside this component).
-   * This is `bfs_maxdist()` in code.
-
-5. **Global maximum across components**
-
-   * Maintain `answer = max(answer, compDiam)` for each component.
-   * After processing every vertex (via the outer loop skipping processed nodes), `answer` is the final diameter across the whole graph (max among components).
-
-6. **Why Two BFS?**
-
-   * For an unweighted connected graph (and in particular trees), running BFS from any node finds one endpoint of a diameter. Running BFS from that endpoint yields the true diameter. This is a standard and efficient method.
-
----
+Edge cases are handled automatically: a tree with only two nodes returns 1; a straight line of nodes returns the full length of the line; a star-shaped tree returns 2.
 
 ## Examples
 
-**Example 1 (from problem statement / picture)**
+**Example 1**  
+Input adjacency list:  
+[[1, 4], [0, 3, 2], [1, 5], [1], [0], [2]]  
 
-```
-V = 7
-edges = [[0,2], [0,4], [0,3], [3,1], [3,5], [1,6]]
-Graph drawn in the prompt.
-Output: 4
-Explanation: Longest path is 2 -> 0 -> 3 -> 1 -> 6 (4 edges)
-```
+The first BFS from node 0 reaches node 5 (or node 3) at distance 3.  
+The second BFS from that node reaches the opposite leaf at distance 4.  
+Output: 4  
+Path: 4 → 0 → 1 → 2 → 5
 
-**Example 2**
+**Example 2**  
+Input adjacency list:  
+[[2, 4, 3], [3, 6], [0], [0, 1, 5], [0], [3], [1]]  
 
-```
-V = 4
-edges = [[0,1], [2,3]]
-This graph has two components:
- - component1: 0-1 (diameter = 1)
- - component2: 2-3 (diameter = 1)
-Global diameter = max(1,1) = 1
-```
+First BFS from 0 finds a leaf at distance 2 or 3.  
+Second BFS from that leaf discovers the true diameter of length 4.  
+Output: 4  
+Path: 2 → 0 → 3 → 1 → 6
 
----
+**Example 3** (small tree)  
+Input: [[1], [0]]  
+First BFS from 0 reaches node 1 at distance 1.  
+Second BFS confirms the same distance.  
+Output: 1
 
-## How to use / Run locally
+## How to Use / Run Locally
 
-### C++
+**C++**  
+1. Copy the C++ code into a file named `main.cpp`.  
+2. Compile with `g++ -std=c++17 main.cpp -o diameter`.  
+3. Run with `./diameter` (or feed the adjacency list through standard input if you add a driver).
 
-1. Put the `Solution` class into a `.cpp` file with a `main()` that constructs input and calls `diameter()`.
-2. Compile: `g++ -std=c++17 -O2 -o graph_diameter graph_diameter.cpp`
-3. Run: `./graph_diameter`
+**Java**  
+1. Place the Java code inside a class file `Solution.java`.  
+2. Compile with `javac Solution.java`.  
+3. Run with `java Solution` after adding a main method that builds the adjacency list.
 
-### Java
+**JavaScript**  
+1. Save the code as `diameter.js`.  
+2. Run with Node: `node diameter.js`.  
+3. You may need a small driver that constructs the adjacency list and prints the result.
 
-1. Put the `Solution` class into `Solution.java`. Add a `main()` method to instantiate `Solution` and call `diameter()`.
-2. Compile: `javac Solution.java`
-3. Run: `java Solution`
+**Python3**  
+1. Save the code as `diameter.py`.  
+2. Execute with `python3 diameter.py`.  
+3. Add a few lines at the bottom to create the adjacency list and call the method if you want a self-contained script.
 
-### JavaScript (Node)
-
-1. Put the class into `solution.js`. Add a small usage block at bottom that constructs `Solution` and calls `diameter()`.
-2. Run: `node solution.js`
-
-### Python3
-
-1. Put the `Solution` class in `solution.py`.
-2. Add test block:
-
-```python
-if __name__ == "__main__":
-    sol = Solution()
-    V = 7
-    edges = [[0,2],[0,4],[0,3],[3,1],[3,5],[1,6]]
-    print(sol.diameter(V, edges))  # expected: 4
-```
-
-3. Run: `python3 solution.py`
-
----
+In every language the core function expects only the adjacency list and returns a single integer – the diameter.
 
 ## Notes & Optimizations
 
-* The code is already optimal in time `O(V + E)` for an unweighted graph.
-* For very large graphs where memory is a bottleneck:
-
-  * Use more memory-efficient adjacency representations (e.g., vector of int arrays), or stream edges if you only need certain computations.
-* If you need the **actual diameter path** (not only length), you can modify BFS to store parents and then reconstruct path from the second BFS.
-* If the graph may contain parallel edges or self loops, you can filter them during adjacency construction (self-loops don’t affect diameter; parallel edges are redundant).
-* For dense graphs (E ≈ V^2) this approach still works but memory/time becomes `O(V^2)` because adjacency is dense — problem constraints usually indicate sparse graphs or trees.
-
----
+- Because the graph is guaranteed to be a tree, a single DFS that tracks the two deepest children of each node can also compute the diameter in one pass. The two-BFS method is easier to understand and still optimal.
+- With V up to 10^5 the solution must stay strictly linear; any O(V²) approach will time out.
+- The starting node of the first BFS can be any node; node 0 is chosen only for convenience.
+- If the problem later allowed cycles, the same idea would no longer work and a different algorithm (for example, finding the longest path in a general graph) would be required.
 
 ## Author
-
-* [Md. Aarzoo Islam](https://bento.me/withaarzoo)
+[Md Aarzoo Islam](https://www.instagram.com/codewithaarzoo.in/)
