@@ -1,46 +1,27 @@
+/**
+ * @param {number[][]} adj
+ * @returns {number[]}
+ */
+
 class Solution {
-  minHeightRoot(V, edges) {
-    if (V === 1) return [0];
-
-    let adj = Array.from({ length: V }, () => []);
-    let degree = new Array(V).fill(0);
-
-    // Build graph
-    for (let [u, v] of edges) {
-      adj[u].push(v);
-      adj[v].push(u);
-      degree[u]++;
-      degree[v]++;
-    }
-
-    let queue = [];
-
-    // Initial leaves
-    for (let i = 0; i < V; i++) {
-      if (degree[i] === 1) queue.push(i);
-    }
-
-    let remainingNodes = V;
-
-    while (remainingNodes > 2) {
-      let size = queue.length;
-      remainingNodes -= size;
-
-      let newLeaves = [];
-
-      for (let leaf of queue) {
-        for (let neighbor of adj[leaf]) {
-          degree[neighbor]--;
-
-          if (degree[neighbor] === 1) {
-            newLeaves.push(neighbor);
-          }
+    minHeightRoot(adj) {
+        const n = adj.length;
+        if (n === 1) return [0];
+        const deg = new Array(n);
+        for (let i = 0; i < n; i++) deg[i] = adj[i].length;
+        const q = [];
+        for (let i = 0; i < n; i++) if (deg[i] === 1) q.push(i);
+        let remaining = n;
+        while (remaining > 2) {
+            const sz = q.length;
+            remaining -= sz;
+            for (let i = 0; i < sz; i++) {
+                const u = q.shift();
+                for (const v of adj[u]) {
+                    if (--deg[v] === 1) q.push(v);
+                }
+            }
         }
-      }
-
-      queue = newLeaves;
+        return q;
     }
-
-    return queue;
-  }
 }

@@ -1,55 +1,28 @@
 class Solution {
-    public ArrayList<Integer> minHeightRoot(int V, int[][] edges) {
-
-        ArrayList<Integer> result = new ArrayList<>();
-
-        if (V == 1) {
-            result.add(0);
-            return result;
+    public ArrayList<Integer> minHeightRoot(ArrayList<ArrayList<Integer>> adj) {
+        int n = adj.size();
+        if (n == 1) {
+            ArrayList<Integer> res = new ArrayList<>();
+            res.add(0);
+            return res;
         }
-
-        List<List<Integer>> adj = new ArrayList<>();
-        for (int i = 0; i < V; i++)
-            adj.add(new ArrayList<>());
-
-        int[] degree = new int[V];
-
-        // Build graph
-        for (int[] e : edges) {
-            adj.get(e[0]).add(e[1]);
-            adj.get(e[1]).add(e[0]);
-            degree[e[0]]++;
-            degree[e[1]]++;
-        }
-
+        int[] deg = new int[n];
+        for (int i = 0; i < n; i++) deg[i] = adj.get(i).size();
         Queue<Integer> q = new LinkedList<>();
-
-        // Initial leaves
-        for (int i = 0; i < V; i++) {
-            if (degree[i] == 1)
-                q.offer(i);
-        }
-
-        int remainingNodes = V;
-
-        while (remainingNodes > 2) {
-            int size = q.size();
-            remainingNodes -= size;
-
-            while (size-- > 0) {
-                int leaf = q.poll();
-
-                for (int neighbor : adj.get(leaf)) {
-                    degree[neighbor]--;
-
-                    if (degree[neighbor] == 1) {
-                        q.offer(neighbor);
-                    }
+        for (int i = 0; i < n; i++) if (deg[i] == 1) q.offer(i);
+        int remaining = n;
+        while (remaining > 2) {
+            int sz = q.size();
+            remaining -= sz;
+            for (int i = 0; i < sz; i++) {
+                int u = q.poll();
+                for (int v : adj.get(u)) {
+                    if (--deg[v] == 1) q.offer(v);
                 }
             }
         }
-
-        result.addAll(q);
-        return result;
+        ArrayList<Integer> ans = new ArrayList<>();
+        while (!q.isEmpty()) ans.add(q.poll());
+        return ans;
     }
 }
