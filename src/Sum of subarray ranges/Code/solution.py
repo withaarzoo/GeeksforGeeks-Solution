@@ -1,45 +1,39 @@
 class Solution:
-    def subarrayRanges(self, arr):
+    def subarrayRanges(self, arr: list[int]) -> int:
         n = len(arr)
-        max_sum = min_sum = 0
         left = [0] * n
         right = [0] * n
-        stack = []
-
-        # ---------- Maximum ----------
-        stack.clear()
+        st = []
+        
         for i in range(n):
-            while stack and arr[stack[-1]] <= arr[i]:
-                stack.pop()
-            left[i] = i + 1 if not stack else i - stack[-1]
-            stack.append(i)
-
-        stack.clear()
+            while st and arr[st[-1]] < arr[i]:
+                st.pop()
+            left[i] = st[-1] if st else -1
+            st.append(i)
+        st.clear()
         for i in range(n - 1, -1, -1):
-            while stack and arr[stack[-1]] < arr[i]:
-                stack.pop()
-            right[i] = n - i if not stack else stack[-1] - i
-            stack.append(i)
-
+            while st and arr[st[-1]] <= arr[i]:
+                st.pop()
+            right[i] = st[-1] if st else n
+            st.append(i)
+        maxSum = 0
         for i in range(n):
-            max_sum += arr[i] * left[i] * right[i]
-
-        # ---------- Minimum ----------
-        stack.clear()
+            maxSum += arr[i] * (i - left[i]) * (right[i] - i)
+        
+        st.clear()
         for i in range(n):
-            while stack and arr[stack[-1]] >= arr[i]:
-                stack.pop()
-            left[i] = i + 1 if not stack else i - stack[-1]
-            stack.append(i)
-
-        stack.clear()
+            while st and arr[st[-1]] > arr[i]:
+                st.pop()
+            left[i] = st[-1] if st else -1
+            st.append(i)
+        st.clear()
         for i in range(n - 1, -1, -1):
-            while stack and arr[stack[-1]] > arr[i]:
-                stack.pop()
-            right[i] = n - i if not stack else stack[-1] - i
-            stack.append(i)
-
+            while st and arr[st[-1]] >= arr[i]:
+                st.pop()
+            right[i] = st[-1] if st else n
+            st.append(i)
+        minSum = 0
         for i in range(n):
-            min_sum += arr[i] * left[i] * right[i]
-
-        return max_sum - min_sum
+            minSum += arr[i] * (i - left[i]) * (right[i] - i)
+        
+        return maxSum - minSum
